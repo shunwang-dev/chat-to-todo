@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="description" content="粘贴中文聊天记录，提取待办、时间和前置条件。无需登录，浏览器本地处理，支持编辑、复制和导出 Markdown。">
+  <title>拾句 · 聊天转待办</title>
+  <link rel="icon" href="mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="parser.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="book" viewBox="0 0 24 24"><path d="M12 6q-4-3-10-1v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14"/></symbol>
+    <symbol id="shield" viewBox="0 0 24 24"><path d="M12 2 3.5 5.6V11c0 5 3.8 9.3 8.5 11 4.7-1.7 8.5-6 8.5-11V5.6zM8.7 11.5l2.5 2.5 4.5-5"/></symbol>
+    <symbol id="chat" viewBox="0 0 24 24"><path d="M6 3h12a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3h-8l-6 3v-4a3 3 0 0 1-1-2V6a3 3 0 0 1 3-3zM8 9h8m-8 4h5"/></symbol>
+    <symbol id="swap" viewBox="0 0 24 24"><path d="M20 10A8 8 0 0 0 6 6L3 9m0-5v5h5m-4 5a8 8 0 0 0 14 4l3-3m0 5v-5h-5"/></symbol>
+    <symbol id="delete" viewBox="0 0 24 24"><path d="M3 6h18m-16 0 1 15h12l1-15M9 6V3h6v3m-5 4v7m4-7v7"/></symbol>
+    <symbol id="list" viewBox="0 0 24 24"><path d="m3 6 2 2 3-4m4 2h9M3 12l2 2 3-4m4 2h9M3 18l2 2 3-4m4 2h9"/></symbol>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+    <symbol id="add" viewBox="0 0 24 24"><path d="M4 12h16M12 4v16"/></symbol>
+    <symbol id="edit" viewBox="0 0 24 24"><path d="m4 15 12-12a2 2 0 0 1 3 0l2 2a2 2 0 0 1 0 3L9 20l-6 1zM14 5l5 5"/></symbol>
+    <symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></symbol>
+    <symbol id="link" viewBox="0 0 24 24"><path d="M9 15l6-6m-3-3 1-1a5 5 0 0 1 7 7l-3 3m-10-6-3 3a5 5 0 0 0 7 7l1-1"/></symbol>
+    <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
+    <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="external" viewBox="0 0 24 24"><path d="M6 18 18 6M7 6h11v11"/></symbol>
+  </svg>
+  <header><div class="wrap row">
+    <div class="brand"><img src="mark.svg" alt="" width="34" height="34">拾句<span>Chat to Todo</span></div>
+    <nav><button id="instructions"><svg><use href="#book"/></svg>使用说明</button><a href="https://github.com/shunwang-dev/chat-to-todo" rel="noopener noreferrer" target="_blank">GitHub<svg><use href="#external"/></svg></a></nav>
+  </div></header>
+  <main class="wrap">
+    <div class="hero row">
+      <div><h1>把聊天变成<span>待办</span></h1><p>粘贴一段对话，提取任务、时间和前置条件。</p></div>
+      <img src="desk.svg" alt="" width="316" height="120">
+    </div>
+    <div class="workspace">
+      <section class="panel source" aria-labelledby="chatTitle">
+        <div class="panel-head row">
+          <h2 id="chatTitle"><svg><use href="#chat"/></svg>聊天原文</h2>
+          <div class="actions"><button id="example"><svg><use href="#swap"/></svg>换个示例</button><button id="clear">清空</button></div>
+        </div>
+        <div class="input-area">
+          <textarea id="source" aria-labelledby="chatTitle" autocomplete="off" spellcheck="false" placeholder="在这里粘贴聊天记录，或直接输入要做的事…" maxlength="10000"></textarea>
+          <div class="input-foot row"><span id="sourceState">示例对话</span><span id="count"></span></div>
+        </div>
+        <button class="primary" id="extract">提取待办<svg><use href="#arrow"/></svg><kbd id="shortcut">Ctrl ↵</kbd></button>
+      </section>
+      <section class="panel output" aria-labelledby="taskTitle">
+        <div class="panel-head row">
+          <h2 id="taskTitle"><svg><use href="#list"/></svg>待办清单<span id="total"></span></h2>
+          <button id="addTask"><svg><use href="#add"/></svg>添加</button>
+        </div>
+        <div class="results">
+          <ul id="tasks"></ul>
+          <div id="empty" hidden><svg><use href="#list"/></svg><strong>还没有待办</strong><p>提取聊天中的任务，或点击「添加」。</p></div>
+        </div>
+        <div class="task-foot row">
+          <div class="status"><progress id="progress" value="0" max="1" aria-label="完成进度"></progress><span id="completed" aria-live="polite"></span></div>
+          <div class="actions"><button class="outline" id="export" title="导出 Markdown 文件"><svg><use href="#download"/></svg>导出</button><button class="secondary" id="copyList"><svg><use href="#copy"/></svg>复制清单</button></div>
+        </div>
+      </section>
+    </div>
+    <footer class="row"><span><svg><use href="#shield"/></svg>仅在本机处理，不上传聊天内容</span><span>本地规则提取，结果可编辑</span></footer>
+  </main>
+  <template id="taskTemplate">
+    <li>
+      <input type="checkbox">
+      <button class="task-info"><span class="title"></span><span class="tags"><span class="time tag"><svg><use href="#clock"/></svg><span></span></span><span class="condition tag"><svg><use href="#link"/></svg><span></span></span></span></button>
+      <button class="icon edit" title="编辑"><svg><use href="#edit"/></svg></button>
+      <button class="icon remove" title="删除"><svg><use href="#delete"/></svg></button>
+    </li>
+  </template>
+  <dialog id="editor" aria-labelledby="editorTitle">
+    <form id="taskForm">
+      <div class="row"><h2 id="editorTitle">添加待办</h2><button type="button" class="icon dismiss" aria-label="关闭"><svg><use href="#close"/></svg></button></div>
+      <label>任务内容<input name="title" required autofocus placeholder="例如：把新版海报发给小林"></label>
+      <label>时间（可选）<input name="time" placeholder="例如：周五前"></label>
+      <label>前置条件（可选）<input name="condition" placeholder="例如：等小林确认后"></label>
+      <div class="dialog-actions"><button type="button" class="outline dismiss">取消</button><button class="primary" type="submit">保存</button></div>
+    </form>
+  </dialog>
+  <dialog id="guide" aria-labelledby="guideTitle">
+    <div class="row"><h2 id="guideTitle">使用说明</h2><button class="icon dismiss" aria-label="关闭"><svg><use href="#close"/></svg></button></div>
+    <h3>1. 粘贴中文对话</h3><p>用你的聊天记录替换示例，点击「提取待办」。每句尽量写清楚动作，用换行或标点分隔任务。</p>
+    <h3>2. 核对任务</h3><p>时间保留原文。比如「周五前发海报，等小林确认后再更新首页」，只有第一项标记周五。点击任务可编辑，遗漏的可以手动添加。</p>
+    <h3>3. 复制或导出</h3><p>勾选完成的任务，复制清单或导出 Markdown 文件，保留勾选状态。</p>
+    <p class="note">本工具使用关键词规则，不调用 AI，不上传聊天内容。可能误判或漏掉任务。关闭或刷新页面前，请先导出需要保留的清单。</p>
+  </dialog>
+  <dialog id="confirmDialog" aria-labelledby="question"><h2 id="question"></h2><p id="detail"></p><div class="dialog-actions"><button class="outline dismiss" autofocus>取消</button><button class="primary" id="confirmAction">继续</button></div></dialog>
+  <dialog id="manual" aria-labelledby="manualTitle"><div class="row"><h2 id="manualTitle">请手动复制以下清单</h2><button class="icon dismiss" aria-label="关闭"><svg><use href="#close"/></svg></button></div><textarea readonly aria-label="待复制的清单"></textarea></dialog>
+  <div id="toast" role="status" hidden><span></span><button hidden>撤销</button></div>
+</body>
+</html>
