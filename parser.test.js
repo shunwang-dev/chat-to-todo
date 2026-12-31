@@ -14,6 +14,35 @@ test('ignores acknowledgements, cancelled and completed tasks', () => {
   assert.deepEqual(extract('好的，收到！\n阿远：没问题！\n已经提交报告。\n不用安排会议。\n- [x] 更新首页'), []);
 });
 
+test('recognizes reminders before and after a date', () => {
+  for (const input of ['不要忘记明天提交周报。', '请不要忘了明天提交周报。', '明天别忘记提交周报。', '明天不要忘记提交周报。']) {
+    assert.deepEqual(extract(input), [
+      { title: '提交周报', time: '明天', condition: '', done: false }
+    ], input);
+  }
+});
+
+test('still ignores prohibitions, cancellations and negations inside reminders', () => {
+  for (const input of ['明天不要提交周报。', '明天不用提交周报。', '不要忘记明天不用开会。', '不要忘记取消预约。', '不要忘了别发通知。']) {
+    assert.deepEqual(extract(input), [], input);
+  }
+});
+
+test('keeps spaced deadline markers in the original time, not the task title', () => {
+  for (const stamp of ['明天 15:00 前', '周五 下午三点 之前', '15:00　前', '明天 15:00前']) {
+    assert.deepEqual(extract(`${stamp}提交周报。`), [
+      { title: '提交周报', time: stamp, condition: '', done: false }
+    ], stamp);
+  }
+});
+
+test('does not consume the first character of a task after a space', () => {
+  assert.deepEqual(extract('明天 15:00 后台部署。\n明早 前端测试。'), [
+    { title: '后台部署', time: '明天 15:00', condition: '', done: false },
+    { title: '前端测试', time: '明早', condition: '', done: false }
+  ]);
+});
+
 test('keeps a time next to its task and strips speaker labels', () => {
   assert.deepEqual(extract('10:20 小周：明天下午三点和设计组开会。\n阿宁：我来整理会议纪要。'), [
     { title: '和设计组开会', time: '明天下午三点', condition: '', done: false },

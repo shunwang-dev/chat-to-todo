@@ -1,5 +1,7 @@
 <p align="center"><strong>拾句 · Chat to Todo</strong> 把中文聊天记录整理成待办清单，分别标出时间和前置条件。</p>
 
+<p align="center">简体中文 · <a href="./README.en.md">English</a></p>
+
 <p align="center">
   <a href="https://shunwang-dev.github.io/chat-to-todo/">
     <img src="./preview.png" alt="拾句界面：左侧是聊天原文，右侧是四条可勾选的待办，分别标注时间和前置条件。" width="80%" />
@@ -7,7 +9,7 @@
 </p>
 
 [**打开网页版**](https://shunwang-dev.github.io/chat-to-todo/)，直接用示例对话试一试，无需登录。<br>
-[**下载离线版**](https://github.com/shunwang-dev/chat-to-todo/archive/refs/heads/main.zip)，解压后用浏览器打开 `index.html`，无需安装依赖。
+[**下载离线版**](https://github.com/shunwang-dev/chat-to-todo/releases/latest/download/chat-to-todo-offline.zip)，解压后用浏览器打开 `index.html`，无需安装依赖。
 
 两个版本都在浏览器里处理文本，不上传聊天内容，也不调用大模型。
 
@@ -31,6 +33,8 @@
 ```
 
 只有发海报这件事要在周五前完成。更新首页要等小林确认，所以第二条没有沿用第一条的期限。
+
+再试试 `不要忘记明天 15:00 前提交周报。`，任务是「提交周报」，时间是「明天 15:00 前」。如果改成 `明天不用提交周报。`，就不会生成待办。
 
 ### 核对和保存清单
 
@@ -60,9 +64,11 @@
 
 修改 `index.html`、[页面交互](./app.js) 或 [样式](./style.css) 后，刷新浏览器即可预览。运行网页不需要 Node.js。
 
-修改提取规则后，在项目目录中使用 Node.js 18 或更高版本运行测试：
+[自动化测试](https://github.com/shunwang-dev/chat-to-todo/actions/workflows/tests.yml) 会在推送代码和提交拉取请求时运行。在项目目录中使用 Node.js 24 即可运行相同的检查，无需安装 npm 包：
 
 ```sh
+node --check app.js
+node --check parser.js
 node --test parser.test.js
 ```
 
