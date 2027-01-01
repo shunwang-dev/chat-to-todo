@@ -1,0 +1,39 @@
+name: 问题反馈 · Bug report
+description: 提取出错、界面异常或清单无法导出。Report an incorrect result or a problem with the app.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        这是公开页面。请只写虚构的例句，不要上传真实聊天、截图或个人信息。安全问题请用[私密报告](https://github.com/shunwang-dev/chat-to-todo/security/advisories/new)。
+        This report is public. Use fictional examples only. Report security concerns privately.
+  - type: input
+    id: environment
+    attributes:
+      label: 使用环境 · Environment
+      placeholder: 网页版或离线版版本号、浏览器、系统 / Web or ZIP version, browser, OS
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 虚构例句或操作步骤 · Fictional example or steps
+      placeholder: |
+        小林：周五前发海报。
+        小林：改到下周一发海报。
+        点击「提取待办」。
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: 实际结果 · Actual result
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 期望结果 · Expected result
+      placeholder: 只保留一条「发海报」，时间为「下周一」。
+    validations:
+      required: true

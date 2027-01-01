@@ -1,0 +1,23 @@
+name: 功能建议 · Feature request
+description: 哪一步还需要手工处理？Suggest a change that would save you time.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        这里的内容会公开。请只用虚构例子，不要粘贴真实聊天记录。公开建议中请勿包含安全问题。
+        This is public. Use fictional examples and keep security reports private.
+  - type: textarea
+    id: context
+    attributes:
+      label: 使用场景 · What are you trying to do?
+      placeholder: 例如，整理会议安排时，需要回到原文核对哪句话提到了截止时间。
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: 希望的结果 · What would help?
+      description: 可以给出一条虚构的输入和期望清单。A short fictional example is welcome.
+    validations:
+      required: true
