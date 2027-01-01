@@ -59,6 +59,56 @@ test('deduplicates identical tasks, but not different delivery times', () => {
   assert.equal(extract('今天提交报告\n今天提交报告\n明天提交报告').length, 2);
 });
 
+test('a later cancellation removes the matching task, not its neighbours', () => {
+  const chat = '小林：明天下午三点开会。\n阿宁：整理会议纪要。\n小林：会议取消了。';
+  assert.deepEqual(extract(chat), [{ title: '整理会议纪要', time: '', condition: '', done: false }]);
+  assert.deepEqual(extract('明天提交周报。明天不用提交周报了。'), []);
+  assert.deepEqual(extract('明天和设计组开会。取消明天的会议。'), []);
+  assert.deepEqual(extract('今天提交周报。明天提交周报。明天不用提交周报了。'), [
+    { title: '提交周报', time: '今天', condition: '', done: false }
+  ]);
+});
+
+test('explicit rescheduling changes one time, preserving the task and its prerequisite', () => {
+  const chat = '小林：周五前发海报。\n小林：改到下周一发海报。';
+  assert.deepEqual(extract(chat), [{ title: '发海报', time: '下周一', condition: '', done: false }]);
+  assert.equal(markdown(extract('等小林确认后再更新首页。更新首页改到周一。')), '- [ ] 更新首页（周一 · 等小林确认后）');
+  assert.equal(markdown(extract('明天开会。会议改到周五。改到下周一 15:00。')), '- [ ] 开会（下周一 15:00）');
+  assert.equal(markdown(extract('周五前发海报，改到下周一。')), '- [ ] 发海报（下周一）');
+});
+
+test('ambiguous changes, unrelated dates and questions do not erase tasks', () => {
+  const meetings = '今天开会。明天开会。';
+  for (const followUp of ['会议取消了。', '改到周五。', '会议改到周五。', '取消后天的会议。']) {
+    assert.deepEqual(extract(meetings + followUp), extract(meetings), followUp);
+  }
+  const plan = '明天开会。';
+  for (const followUp of ['会议取消了吗？', '不要取消会议。', '如果会议取消了。', '会议没取消。', '会议改到周五？', '取消预约。']) {
+    assert.deepEqual(extract(plan + followUp), extract(plan), followUp);
+  }
+  assert.deepEqual(extract('改到周五。会议取消了。'), []);
+});
+
+test('a day can disambiguate meetings but not two time slots on that day', () => {
+  const chat = '小林：明天下午三点开会。小林：后天上午开会。小林：明天的会议取消了。';
+  assert.equal(markdown(extract(chat)), '- [ ] 开会（后天上午）');
+  const sameDay = '明天上午开会。明天下午开会。';
+  assert.deepEqual(extract(sameDay + '明天的会议取消了。'), extract(sameDay));
+});
+
+test('a self-contained change still works at the start of a pasted excerpt', () => {
+  assert.equal(markdown(extract('改到下周一发海报。')), '- [ ] 发海报（下周一）');
+  assert.equal(markdown(extract('明天开会。请把会议改到周五。')), '- [ ] 开会（周五）');
+  assert.deepEqual(extract('明天开会。请取消会议。'), []);
+  assert.deepEqual(extract('改到下周一发海报吗？'), []);
+});
+
+test('reinstatement and duplicates use the revised task list', () => {
+  assert.equal(markdown(extract('明天开会。会议取消了。明天开会。')), '- [ ] 开会（明天）');
+  assert.equal(markdown(extract('周五发海报。改到下周一发海报。下周一发海报。')), '- [ ] 发海报（下周一）');
+  assert.equal(markdown(extract('周五发海报。改到下周一发海报。周五发海报。')), '- [ ] 发海报（下周一）\n- [ ] 发海报（周五）');
+});
+
 test('numeric dates, hours, blank lines and an empty list', () => {
   assert.deepEqual(extract(' \n\r\n'), []);
   assert.equal(extract('4月2日 15:30前完成审核。')[0].time, '4月2日 15:30前');

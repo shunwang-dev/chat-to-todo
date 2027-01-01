@@ -36,6 +36,21 @@ The first task is to send the new poster to Xiaolin before Friday. The second is
 
 Try `不要忘记明天 15:00 前提交周报。` (don't forget to submit the weekly report by 3 pm tomorrow). The app keeps `明天 15:00 前` as the time label. In contrast, `明天不用提交周报。` (no need to submit the report tomorrow) produces no task.
 
+### What if a plan changes?
+
+Paste these four lines **together**, or use **换个示例** (next example) to find this conversation:
+
+```text
+小林：明天下午三点开会。
+阿宁：周五前发海报。
+小林：会议取消了。
+阿宁：改到下周一发海报。
+```
+
+Only `- [ ] 发海报（下周一）` remains. The meeting was cancelled and the poster is now due next Monday.
+
+Changes only apply within the same extraction. If the conversation mentions meetings today and tomorrow, then says only “the meeting is cancelled”, both meetings stay on the list for manual review. Identical tasks on different dates are not merged automatically.
+
 ### Review and save your checklist
 
 - **Edit:** Click a task to change its text, time or prerequisite. Click **添加** to add a missing task.
@@ -57,7 +72,9 @@ The input limit is 10,000 UTF-16 code units. Split longer conversations and expo
 
 - [**Extraction rules**](./parser.js): See how the app detects tasks, times and prerequisites.
 - [**Test cases**](./parser.test.js): Compare sample inputs with their expected results.
-- [**Report a problem**](https://github.com/shunwang-dev/chat-to-todo/issues): Use a fictional example and include both the actual and expected results.
+- [**Report a problem or suggest a feature**](https://github.com/shunwang-dev/chat-to-todo/issues/new/choose): Include fictional input and the actual and expected results. Never paste real chat logs.
+- [**Roadmap**](./ROADMAP.md) · [**Contributing**](./CONTRIBUTING.md): See which cases need work and how to help.
+- [**Security and privacy**](./SECURITY.md): Report sensitive concerns privately, not in a public issue.
 
 <details>
 <summary>Local development and tests</summary>

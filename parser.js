@@ -21,6 +21,9 @@ const TaskParser = (() => {
   const negative = /不用|不必|无需|别再|不要(?!忘[记了])|别发|先不|取消|暂不|不需要|已经|^已|^完成了|做完了|发完了|搞定了|处理好了|完成了$|发过了|不做了|已发|已提交|已完成/;
   const request = /^(?:(?:麻烦你?|请(?:大家|你)?|帮忙|帮我|记得|记着|(?:别|不要)忘[记了]|务必|需要|你来|你负责|我负责|我来|我会|我们要|咱们|还要|然后|再|先|顺便)\s*)+/;
 
+  const reschedule = new RegExp(`^(.*?)(?:改到|改为|挪到|推迟到|提前到)\\s*(${time.source})(.*)$`);
+  const cancellation = /^(?:取消了?|不用|不必|无需|不需要)\s*(.+?)了?$|^(.+?)(?:已经|已)?取消了?$/;
+
   function cleanLine(line) {
     return line.trim()
       .replace(/^\[\d{1,2}[:：]\d{2}(?::\d{2})?\]\s*/, '')
@@ -29,9 +32,46 @@ const TaskParser = (() => {
       .replace(/^(?:[-*•]\s*|\d+[.、)）]\s+)(?:\[ \]\s*)?/, '').trim();
   }
 
+  function remember(tasks, task) {
+    tasks.set(JSON.stringify(task), task);
+  }
+
+  // Only explicit corrections can change an earlier item. An ordinary second
+  // date for the same action may be a separate deadline, not a correction.
+  function applyCorrection(tasks, text, pendingTime) {
+    const move = text.match(reschedule);
+    if (!move && !/取消|不用|不必|无需|不需要/.test(text)) return false;
+    if (move && negative.test(text)) return false;
+
+    const subject = move ? (move[1] + move[3]).trim() : text;
+    const oldTime = subject.match(time)?.[0] || pendingTime;
+    const rest = subject.replace(time, '').trim().replace(/^请\s*/, '');
+    const cancel = !move && rest.match(cancellation);
+    if (!move && !cancel) return false;
+    const name = (move ? rest : cancel[1] || cancel[2]).trim().replace(/^的/, '');
+    const target = name.replace(/^[把将]/, '');
+    if (!name && !move) return false;
+
+    // A bare “改到周五” needs a unique candidate. “会议” may refer to
+    // “和设计组开会”, but never to a different action such as “整理会议纪要”.
+    const matches = [...tasks.values()].filter(task => {
+      if (oldTime && task.time !== oldTime && task.time.match(day)?.[0] !== oldTime) return false;
+      return !name || task.title === name || task.title === target ||
+        (target === '会议' && task.title.endsWith('开会'));
+    });
+    if (matches.length === 1) {
+      const [task] = matches;
+      tasks.delete(JSON.stringify(task));
+      if (move) remember(tasks, { ...task, time: move[2] });
+    } else if (!matches.length && move && !move[1] && name.length >= 2 && action.test(name)) {
+      // The pasted excerpt can start with a full instruction: “改到下周一发海报”.
+      remember(tasks, { title: name, time: move[2], condition: '', done: false });
+    }
+    return true;
+  }
+
   function extract(text) {
-    const tasks = [];
-    const seen = new Set();
+    const tasks = new Map();
     for (const line of text.split(/\r?\n/)) {
       const message = cleanLine(line);
       if (/^\[[xX]\]/.test(message)) continue;
@@ -39,10 +79,11 @@ const TaskParser = (() => {
         // Pending markers never cross a sentence or follow a completed task.
         let pendingTime = '';
         let pendingCondition = '';
-        for (const part of sentence.split(/[，,]+|然后|接着/)) {
+        // Copied conversations sometimes put several speaker labels on one line.
+        for (const part of cleanLine(sentence).split(/[，,]+|然后|接着/)) {
           let title = part.trim().replace(/^[\s、]+|[.～~\s]+$/g, '');
           if (!title || noise.test(title)) continue;
-          if (negative.test(title) || /[?？]$/.test(title)) {
+          if (/[?？]$/.test(title) || applyCorrection(tasks, title, pendingTime) || negative.test(title)) {
             pendingTime = pendingCondition = '';
             continue;
           }
@@ -62,17 +103,14 @@ const TaskParser = (() => {
           title = title.replace(request, '').replace(/(?:一下吧|吧|哦|哈|啦)$/, '').trim();
           if (!title) continue;
           if (title.length >= 2 && !noise.test(title) && (explicit || action.test(title))) {
-            const task = { title, time: pendingTime, condition: pendingCondition, done: false };
-            const key = JSON.stringify(task);
-            if (!seen.has(key)) tasks.push(task);
-            seen.add(key);
+            remember(tasks, { title, time: pendingTime, condition: pendingCondition, done: false });
           }
           pendingTime = '';
           pendingCondition = '';
         }
       }
     }
-    return tasks;
+    return [...tasks.values()];
   }
 
   function markdown(tasks) {
